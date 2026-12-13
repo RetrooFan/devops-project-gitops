@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cluster-issuer
+  name: cert-manager
   namespace: argocd
   finalizers:
     - resources-finalizer.argocd.argoproj.io/foreground
@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: git@github.com:RetrooFan/devops-project-gitops.git
     targetRevision: main
-    path: cluster-issuer
+    path: cert-manager
   destination:
     server: https://kubernetes.default.svc
     namespace: default
