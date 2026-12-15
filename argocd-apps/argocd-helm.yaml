@@ -15,6 +15,35 @@ spec:
     targetRevision: 10.20.12
     helm:
       releaseName: argocd
+      valuesObject:
+        configs:
+          cm:
+            resource.customizations.health.argoproj.io_Application: |
+              hs = {}
+              hs.status = "Progressing"
+              hs.message = ""
+              if obj.status then
+                if obj.status.operationState and obj.status.operationState.phase ~= "Succeeded" then
+                  if obj.status.operationState.phase == "Running" then
+                    hs.status = "Progressing"
+                  elseif obj.status.operationState.phase == "Failed" or obj.status.operationState.phase == "Error" then
+                    hs.status = "Degraded"
+                  end
+                  hs.message = obj.status.operationState.message or ""
+                  return hs
+                end
+                if obj.status.sync and obj.status.sync.status ~= "Synced" then
+                  hs.status = "Progressing"
+                  hs.message = obj.status.sync.status or ""
+                  return hs
+                end
+                if obj.status.health then
+                  hs.status = obj.status.health.status
+                  hs.message = obj.status.health.message or ""
+                  return hs
+                end
+              end
+              return hs
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
