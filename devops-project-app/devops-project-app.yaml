@@ -48,10 +48,10 @@ spec:
   ingressClassName: traefik
   tls:
     - hosts:
-        - devops-project.retroofan.dedyn.io
+        - devops-project-app.retroofan.dedyn.io
       secretName: devops-project-app-tls-cert
   rules:
-    - host: devops-project.retroofan.dedyn.io
+    - host: devops-project-app.retroofan.dedyn.io
       http:
         paths:
           - path: /
@@ -61,13 +61,3 @@ spec:
                 name: devops-project-app-service
                 port:
                   number: 3000
----
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: redirect-https
-  namespace: default
-spec:
-  redirectScheme:
-    scheme: https
-    permanent: true
