@@ -19,7 +19,7 @@ spec:
         - name: ecr-secret
       containers:
         - name: devops-project-app
-          image: 336757183457.dkr.ecr.eu-central-1.amazonaws.com/devops-project-prod:1.10
+          image: 336757183457.dkr.ecr.eu-central-1.amazonaws.com/devops-project:v4
           ports:
             - containerPort: 3000
 ---
