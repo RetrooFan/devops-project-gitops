@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: external-secrets
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: rolesanywhere-selfsigned-issuer
+  namespace: default
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: rolesanywhere-root-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: k3s-rolesanywhere-ca
+  secretName: rolesanywhere-root-ca-secret
+  duration: 87600h # 10 years
+  renewBefore: 8760h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: rolesanywhere-selfsigned-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: rolesanywhere-ca-issuer
+  namespace: default
+spec:
+  ca:
+    secretName: rolesanywhere-root-ca-secret
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: k3s-ecr-client-cert
+  namespace: external-secrets
+spec:
+  secretName: k3s-ecr-client-tls
+  commonName: k3s-ecr-client
+  duration: 2160h # 90 days
+  renewBefore: 720h # 30 days
+  usages:
+    - digital signature
+    - key encipherment
+    - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: rolesanywhere-ca-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aws-roles-anywhere-config
+  namespace: external-secrets
+data:
+  config: |
+    [default]
+    region = eu-central-1
+    credential_process = /opt/aws/aws_signing_helper credential-process --certificate /etc/roles-anywhere/tls.crt --private-key /etc/roles-anywhere/tls.key --trust-anchor-arn arn:aws:rolesanywhere:eu-central-1:336757183457:trust-anchor/8ccfceca-2806-4794-92fc-719f432a6669 --profile-arn arn:aws:rolesanywhere:eu-central-1:336757183457:profile/41735d3d-97c8-4a80-a54d-764bb0b3f310 --role-arn arn:aws:iam::336757183457:role/k3s-ecr-pull-prod
