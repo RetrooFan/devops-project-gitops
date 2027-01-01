@@ -1,0 +1,40 @@
+extraEnv:
+  - name: AWS_CONFIG_FILE
+    value: /etc/aws/config
+  - name: AWS_REGION
+    value: eu-central-1
+
+extraVolumes:
+  - name: client-cert
+    secret:
+      secretName: k3s-ecr-client-tls
+      defaultMode: 0400
+  - name: aws-config
+    configMap:
+      name: aws-roles-anywhere-config
+  - name: signing-helper-bin
+    emptyDir: {}
+
+extraVolumeMounts:
+  - name: client-cert
+    mountPath: /etc/roles-anywhere
+    readOnly: true
+  - name: aws-config
+    mountPath: /etc/aws
+    readOnly: true
+  - name: signing-helper-bin
+    mountPath: /opt/aws
+    readOnly: true
+
+extraInitContainers:
+  - name: copy-signing-helper
+    # 1.8.7-2026.12.11.17.54 (linux/arm64)
+    image: public.ecr.aws/rolesanywhere/credential-helper@sha256:6c50ac0ee574759b0db1f3ab35b1c003d541f744f2143288f03f17a5704d23ea
+    command: ["sh", "-c", "cp /aws_signing_helper /opt/aws/aws_signing_helper && chmod +x /opt/aws/aws_signing_helper"]
+    volumeMounts:
+      - name: signing-helper-bin
+        mountPath: /opt/aws
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
